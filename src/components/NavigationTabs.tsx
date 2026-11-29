@@ -1,19 +1,25 @@
+import { ABAS, type Aba } from './abas';
 
 interface NavigationTabsProps {
-  abaAtiva: string;
-  setAbaAtiva: (aba: string) => void;
+  abaAtiva: Aba;
+  setAbaAtiva: (aba: Aba) => void;
   totalJustificativas: number;
+  onRegistroManual?: () => void;
 }
 
-export default function NavigationTabs({ abaAtiva, setAbaAtiva, totalJustificativas }: NavigationTabsProps) {
-  const abas = ['Lista geral', 'Faltas na semana', 'Faltas justificadas', 'Evasões'];
-
+export default function NavigationTabs({
+  abaAtiva,
+  setAbaAtiva,
+  totalJustificativas,
+  onRegistroManual,
+}: NavigationTabsProps) {
   return (
     <div className="mb-6 flex items-center justify-between border-b border-slate-200 pb-4">
       <nav className="flex gap-6">
-        {abas.map((aba) => (
+        {ABAS.map((aba) => (
           <button
             key={aba}
+            type="button"
             onClick={() => setAbaAtiva(aba)}
             className={`pb-4 text-sm font-semibold transition-colors ${
               abaAtiva === aba
@@ -30,7 +36,11 @@ export default function NavigationTabs({ abaAtiva, setAbaAtiva, totalJustificati
           </button>
         ))}
       </nav>
-      <button className="rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+      <button
+        type="button"
+        onClick={onRegistroManual}
+        className="rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+      >
         Registro manual
       </button>
     </div>
