@@ -33,6 +33,8 @@ export const MENSAGENS_DE_ERRO: Record<CodigoErro, string> = {
   JUSTIFICATIVA_NAO_ENCONTRADA: 'Não encontramos essa justificativa.',
   JUSTIFICATIVA_JA_EXISTENTE: 'Já existe uma justificativa enviada para essa data.',
 
+  CREDENCIAIS_INVALIDAS: 'E-mail ou senha incorretos.',
+
   // --- criados pelo front ------------------------------------------------
   SEM_CONEXAO: 'Não foi possível falar com o servidor. Verifique a internet e tente de novo.',
   TEMPO_ESGOTADO: 'O servidor demorou demais para responder. Tente de novo.',

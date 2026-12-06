@@ -1,6 +1,6 @@
 // Dados de mentira no MESMO formato que o Corujão devolve (ver src/types).
 // Usados quando VITE_USE_MOCK não é "false" (ver services/api.ts).
-import type { Aluno, DiaLetivo, Justificativa, Turno } from '../types';
+import type { Aluno, DiaLetivo, Justificativa, Turno, Usuario } from '../types';
 
 // GET /api/alunos — só alunos ativos. Evadidos NÃO aparecem nesta lista.
 export const alunosMock: Aluno[] = [
@@ -85,3 +85,9 @@ export function gerarDiasLetivosMock(mes: number, ano: number): DiaLetivo[] {
   }
   return dias;
 }
+
+// Login de mentira (só existe no mock). Senha de todos: 123456.
+export const usuariosMock: (Usuario & { senha: string })[] = [
+  { id: 'u-coordenacao', nome: 'Coordenação Teste', email: 'coordenacao@teste.com', perfil: 'coordenacao', senha: '123456' },
+  { id: 'u-balcao', nome: 'Balcão Teste', email: 'balcao@teste.com', perfil: 'balcao', senha: '123456' },
+];
