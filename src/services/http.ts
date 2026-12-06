@@ -15,9 +15,8 @@ const TEMPO_LIMITE_MS = 15_000;
 // ---------------------------------------------------------------------------
 // Token de autenticação
 // ---------------------------------------------------------------------------
-// O Corujão ainda não tem login. Quando tiver, a tela de login chama
-// definirToken(token) e todas as chamadas passam a enviar
-// "Authorization: Bearer <token>" sem mudar mais nada.
+// Depois do login, o AuthProvider (src/contexts) chama definirToken(token) e
+// todas as chamadas passam a enviar "Authorization: Bearer <token>" sozinhas.
 
 let tokenAtual: string | null = null;
 
@@ -27,6 +26,27 @@ export function definirToken(token: string | null): void {
 
 export function obterToken(): string | null {
   return tokenAtual;
+}
+
+// ---------------------------------------------------------------------------
+// Sessão expirada
+// ---------------------------------------------------------------------------
+// Se uma chamada que levou token voltar com 401, o token não vale mais
+// (venceu ou foi revogado). Avisamos quem se cadastrou aqui (o AuthProvider),
+// que desloga a pessoa e a manda para o login.
+//
+// Por que "que levou token"? O próprio login responde 401 quando a senha está
+// errada, e isso não é sessão expirada: é só mostrar o erro no formulário.
+
+type AoExpirar = () => void;
+const ouvintesDeExpiracao = new Set<AoExpirar>();
+
+// Devolve uma função que cancela o cadastro (útil no cleanup do useEffect).
+export function aoSessaoExpirar(callback: AoExpirar): () => void {
+  ouvintesDeExpiracao.add(callback);
+  return () => {
+    ouvintesDeExpiracao.delete(callback);
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -97,7 +117,9 @@ async function requisitar<T>(
 ): Promise<T> {
   const cabecalhos: Record<string, string> = { Accept: 'application/json' };
   if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
-  if (tokenAtual) cabecalhos.Authorization = `Bearer ${tokenAtual}`;
+  // Guardamos qual token foi enviado: se ele voltar recusado (401), avisamos a expiração.
+  const tokenEnviado = tokenAtual;
+  if (tokenEnviado) cabecalhos.Authorization = `Bearer ${tokenEnviado}`;
 
   // Junta o cancelamento de quem chamou com o tempo limite num único "botão de cancelar".
   // Fazemos isso à mão (AbortController + setTimeout) em vez de usar AbortSignal.any /
@@ -131,6 +153,12 @@ async function requisitar<T>(
   } finally {
     clearTimeout(temporizador);
     opcoes.signal?.removeEventListener('abort', repassarCancelamento);
+  }
+
+  // 0) Token recusado. Só avisa se o token recusado ainda é o atual: se a pessoa
+  //    já saiu ou entrou de novo nesse meio-tempo, a resposta é de uma sessão antiga.
+  if (resposta.status === 401 && tokenEnviado && tokenEnviado === tokenAtual) {
+    ouvintesDeExpiracao.forEach((avisar) => avisar());
   }
 
   // 1) Erro no formato padrão do backend.
