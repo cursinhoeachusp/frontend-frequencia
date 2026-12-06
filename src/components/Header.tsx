@@ -1,5 +1,5 @@
 import logoCpe from '../assets/logo_cpe.png';
-import { ArrowRightStartOnRectangleIcon } from '@heroicons/react/24/outline';
+import BotaoSair from './BotaoSair';
 
 export default function Header() {
   return (
@@ -10,15 +10,10 @@ export default function Header() {
         </h1>
         <p className="text-sm text-slate-500">Cursinho Popular EACH - USP</p>
       </div>
-      
-      <div className="flex items-center gap-4">
+
+      <div className="flex items-center gap-6">
         <img src={logoCpe} className="w-[120px]" alt="Logo Cursinho Popular EACH" />
-        
-        {/* Adicionei o ícone de sair para ficar igual ao seu design no Figma! */}
-        <button className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors">
-          <ArrowRightStartOnRectangleIcon className="w-5 h-5" />
-          <span className="font-medium">Sair</span>
-        </button>
+        <BotaoSair />
       </div>
     </header>
   );
