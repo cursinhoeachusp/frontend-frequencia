@@ -14,9 +14,10 @@ import MensagemErro from '../components/feedback/MensagemErro';
 import ModalEdicao from '../components/modals/ModalEdicao';
 import ModalJustificativa from '../components/modals/ModalJustificativa';
 import ModalEvasao from '../components/modals/ModalEvasao';
+import ModalRegistroManual from '../components/presenca/ModalRegistroManual';
 import type { Aba, FiltroSituacao } from '../components/abas';
 
-// as quatro coisas que o painel busca, cada uma pode dar certo ou errado separadamente
+// As quatro coisas que o painel busca. Cada uma pode dar certo ou errado separadamente.
 type ParteDoPainel = 'ativos' | 'evadidos' | 'justificativas' | 'estatisticas';
 type ErrosDeCarga = Partial<Record<ParteDoPainel, unknown>>;
 
@@ -26,6 +27,8 @@ const TITULO_DO_ERRO: Record<ParteDoPainel, string> = {
   justificativas: 'Não foi possível carregar as justificativas',
   estatisticas: 'Não foi possível carregar as métricas',
 };
+
+// Pendentes primeiro; dentro de cada grupo, as enviadas mais recentemente no topo.
 function ordenarJustificativas(lista: Justificativa[]): Justificativa[] {
   const instante = (j: Justificativa) => {
     const tempo = Date.parse(j.dataEnvio);
@@ -35,9 +38,10 @@ function ordenarJustificativas(lista: Justificativa[]): Justificativa[] {
   return [...lista].sort((a, b) => grupo(a) - grupo(b) || instante(b) - instante(a));
 }
 
-// busca as quatro coisas ao mesmo tempo, se uma falhar,
-// as outras ainda aparecem e so a parte que falhou mostra aviso
-// a lista geral não traz evadidos, eles vem de um pedido separado
+// Busca as quatro coisas ao mesmo tempo. Usa allSettled (e não all): se uma falhar,
+// as outras ainda aparecem e só a parte que falhou mostra aviso.
+// A lista geral não traz evadidos; eles vêm de um pedido separado.
+// Esta função só busca; quem guarda nos estados é o Dashboard.
 async function buscarPainel() {
   const [ativos, evadidos, justificativas, estatisticas] = await Promise.allSettled([
     buscarAlunos(),
@@ -68,9 +72,12 @@ export default function Dashboard() {
   const [justificativaSelecionada, setJustificativaSelecionada] = useState<Justificativa | null>(null);
   const [alunoEditando, setAlunoEditando] = useState<Aluno | null>(null);
   const [evasaoSelecionada, setEvasaoSelecionada] = useState<Aluno | null>(null);
+  const [registroManualAberto, setRegistroManualAberto] = useState(false);
 
+  // Numera as buscas: se uma busca antiga terminar depois de uma mais nova, a resposta velha é ignorada.
   const ultimaBusca = useRef(0);
 
+  // Guarda nos estados o que chegou: o que deu certo aparece, o que falhou vira aviso.
   const aplicarResultado = useCallback((resultado: ResultadoDoPainel) => {
     const novosErros: ErrosDeCarga = {};
 
@@ -96,6 +103,8 @@ export default function Dashboard() {
     });
   }, [aplicarResultado]);
 
+  // Busca de novo e mostra "Atualizando..." enquanto isso.
+  // Usada depois de cada ação (aprovar justificativa, reativar...) e no "Tentar de novo".
   const recarregar = useCallback(async () => {
     setAtualizando(true);
     try {
@@ -109,13 +118,7 @@ export default function Dashboard() {
     void carregarTudo();
   }, [carregarTudo]);
 
-  // TODO (Frente 3): quando o ModalEdicao passar a salvar no backend, trocar por
-  // onSalvo={recarregar} e apagar esta funcao (hoje so altera a lista na memoria).
-  const salvarEdicaoAluno = (alunoAtualizado: Aluno) => {
-    setAtivos((atuais) => atuais && atuais.map((a) => (a.ra === alunoAtualizado.ra ? alunoAtualizado : a)));
-    setAlunoEditando(null);
-  };
-
+  // Listas de cada aba. Os filtros rodam aqui na tela, sem novo pedido ao backend.
   const alunosDaAba = useMemo<Aluno[]>(() => {
     if (abaAtiva === 'Lista geral') {
       return (ativos ?? []).filter((a) => filtroAtivo === 'Todos' || a.status === filtroAtivo);
@@ -134,11 +137,13 @@ export default function Dashboard() {
     [justificativas],
   );
 
+  // O número vermelho da aba, calculado com o dado real.
   const totalPendentes = useMemo(
     () => (justificativas ?? []).filter((j) => j.statusAnalise === 'Pendente').length,
     [justificativas],
   );
 
+  // De qual das buscas a aba atual depende?
   const parteDaAba: ParteDoPainel =
     abaAtiva === 'Evasões' ? 'evadidos' : abaAtiva === 'Faltas justificadas' ? 'justificativas' : 'ativos';
   const dadosDaAba =
@@ -195,7 +200,14 @@ export default function Dashboard() {
         <ModalEdicao
           aluno={alunoEditando}
           onClose={() => setAlunoEditando(null)}
-          onSave={salvarEdicaoAluno}
+          onSalvo={() => void recarregar()}
+        />
+      )}
+
+      {registroManualAberto && (
+        <ModalRegistroManual
+          onClose={() => setRegistroManualAberto(false)}
+          onConcluido={() => void recarregar()}
         />
       )}
 
@@ -230,6 +242,7 @@ export default function Dashboard() {
             abaAtiva={abaAtiva}
             setAbaAtiva={setAbaAtiva}
             totalJustificativas={totalPendentes}
+            onRegistroManual={() => setRegistroManualAberto(true)}
           />
 
           {atualizando && (
