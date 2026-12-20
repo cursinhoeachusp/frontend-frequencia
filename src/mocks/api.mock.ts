@@ -16,15 +16,19 @@ import type {
   Justificativa,
   NovaJustificativa,
   NovoAluno,
+  RespostaLogin,
   Turno,
+  Usuario,
 } from '../types';
 import { ApiError } from '../services/erros';
+import { obterToken } from '../services/http';
 import {
   alunosEvadidosMock,
   alunosMock,
   gerarDiasLetivosMock,
   justificativasMock,
   turnoPorRaMock,
+  usuariosMock,
 } from './data';
 
 const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -195,4 +199,37 @@ export async function enviarJustificativa(dados: NovaJustificativa): Promise<voi
     statusAnalise: 'Pendente',
     dataEnvio: new Date().toISOString(),
   });
+}
+
+// --- Login -----------------------------------------------------------------
+// Aceita os usuários fixos de data.ts. O "token" é só um texto que identifica
+// o e-mail, para o buscarUsuarioLogado saber quem é depois de recarregar a página.
+
+const PREFIXO_TOKEN = 'token-de-mentira:';
+
+function semSenha({ id, nome, email, perfil }: Usuario): Usuario {
+  return { id, nome, email, perfil };
+}
+
+export async function entrar(email: string, senha: string): Promise<RespostaLogin> {
+  await esperar(ATRASO_MS);
+  if (!email.trim() || !senha) throw new ApiError('DADOS_OBRIGATORIOS_AUSENTES', 400);
+  const usuario = usuariosMock.find((u) => u.email === email.trim().toLowerCase());
+  // Mesmo erro para e-mail inexistente e senha errada: não revela quais e-mails existem.
+  if (!usuario || usuario.senha !== senha) throw new ApiError('CREDENCIAIS_INVALIDAS', 401);
+  return { token: `${PREFIXO_TOKEN}${usuario.email}`, usuario: semSenha(usuario) };
+}
+
+export async function buscarUsuarioLogado(): Promise<Usuario> {
+  await esperar(ATRASO_MS);
+  const token = obterToken();
+  const usuario = token?.startsWith(PREFIXO_TOKEN)
+    ? usuariosMock.find((u) => u.email === token.slice(PREFIXO_TOKEN.length))
+    : undefined;
+  if (!usuario) throw new ApiError('NAO_AUTENTICADO', 401);
+  return semSenha(usuario);
+}
+
+export async function sair(): Promise<void> {
+  await esperar(200);
 }

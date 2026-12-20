@@ -23,9 +23,11 @@ import type {
   NovoAluno,
   RespostaComDados,
   RespostaCriarAluno,
+  RespostaLogin,
   RespostaSucesso,
   StatusAnalise,
   Turno,
+  Usuario,
 } from '../types';
 import { http } from './http';
 import * as apiMock from '../mocks/api.mock';
@@ -124,6 +126,28 @@ const apiReal = {
   async enviarJustificativa(dados: NovaJustificativa): Promise<void> {
     await http.post<RespostaSucesso>('/justificativas', dados);
   },
+
+  // --- Login ---------------------------------------------------------------
+  // TODO: as rotas de login ainda não existem no Corujão. Os nomes (/auth/login,
+  // /auth/me, /auth/logout) e o formato { sucesso, dados } são uma sugestão:
+  // confirmar com quem cuida do backend e ajustar só aqui (o resto do front não muda).
+
+  // POST /api/auth/login — devolve o token e quem entrou.
+  async entrar(email: string, senha: string): Promise<RespostaLogin> {
+    const resposta = await http.post<RespostaComDados<RespostaLogin>>('/auth/login', { email, senha });
+    return resposta.dados;
+  },
+
+  // GET /api/auth/me — de quem é o token atual (usado ao reabrir o app).
+  async buscarUsuarioLogado(): Promise<Usuario> {
+    const resposta = await http.get<RespostaComDados<Usuario>>('/auth/me');
+    return resposta.dados;
+  },
+
+  // POST /api/auth/logout — invalida o token no servidor.
+  async sair(): Promise<void> {
+    await http.post<RespostaSucesso>('/auth/logout');
+  },
 };
 
 // O tipo `typeof apiReal` obriga o mock a ter exatamente as mesmas funções,
@@ -144,4 +168,7 @@ export const {
   buscarJustificativas,
   analisarJustificativa,
   enviarJustificativa,
+  entrar,
+  buscarUsuarioLogado,
+  sair,
 } = api;
