@@ -153,6 +153,28 @@ export interface DiaLetivo {
 export type IdentificacaoAluno = { ra: string } | { nome: string };
 
 // ---------------------------------------------------------------------------
+// Login — /api/auth/... (as rotas ainda NÃO existem no Corujão; formato a confirmar)
+// ---------------------------------------------------------------------------
+
+// Quem pode o quê:
+//   coordenacao -> painel (/dashboard) e coleta (/leitor)
+//   balcao      -> só a coleta (/leitor)
+// TODO: confirmar os nomes dos perfis com o backend (tabela atenadados.perfis).
+export type Perfil = 'coordenacao' | 'balcao';
+
+export interface Usuario {
+  id: string;
+  nome: string;
+  email: string;
+  perfil: Perfil;
+}
+
+export interface RespostaLogin {
+  token: string; // o "crachá" que vai em cada pedido (Authorization: Bearer ...)
+  usuario: Usuario;
+}
+
+// ---------------------------------------------------------------------------
 // Formatos genéricos de resposta
 // ---------------------------------------------------------------------------
 
@@ -207,7 +229,9 @@ export type CodigoErroBackend =
   | 'STATUS_ANALISE_INVALIDO'
   // previstos no contrato, ainda não implementados no backend (TODO lá)
   | 'JUSTIFICATIVA_NAO_ENCONTRADA'
-  | 'JUSTIFICATIVA_JA_EXISTENTE';
+  | 'JUSTIFICATIVA_JA_EXISTENTE'
+  // login (a rota ainda não existe no backend; nome do código a confirmar)
+  | 'CREDENCIAIS_INVALIDAS';
 
 // Códigos criados pelo próprio front, para problemas que não chegam
 // como { sucesso: false, erro } (sem internet, resposta que não é JSON etc.).
